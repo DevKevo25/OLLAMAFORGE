@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OllamaForge</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <!-- highlight.js -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/typescript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/rust.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/go.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/bash.min.js"></script>
+  <!-- marked -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══ SIDEBAR ═══════════════════════════════════════════ -->
+  <nav id="sidebar">
+    <div id="sidebar-header">
+      <div class="logo">
+        <span class="logo-icon">⚡</span> OLLAMAFORGE
+      </div>
+      <button id="btn-new-chat">+ New Chat</button>
+    </div>
+
+    <div id="sidebar-nav">
+      <button class="nav-tab active" data-tab="chats">Chats</button>
+    </div>
+
+    <div id="conv-list"></div>
+
+    <div id="sidebar-bottom">
+      <button class="sidebar-btn" data-view="models">📦 Models</button>
+      <button class="sidebar-btn" data-view="settings">⚙ Settings</button>
+    </div>
+  </nav>
+
+  <!-- ═══ MAIN ═══════════════════════════════════════════════ -->
+  <div id="main">
+
+    <!-- Header -->
+    <div id="header">
+      <div id="header-title">New Chat</div>
+      <select id="model-select">
+        <option value="">Loading models...</option>
+      </select>
+      <div id="status-dot" title="Checking..."></div>
+    </div>
+
+    <!-- ── CHAT VIEW ─────────────────────────────────────── -->
+    <div id="chat-view" class="view active">
+      <div id="chat-messages">
+        <!-- Welcome screen -->
+        <div id="welcome">
+          <div class="welcome-logo">OLLAMAFORGE</div>
+          <div class="welcome-sub">Local AI · Zero latency · Full control</div>
+          <div class="welcome-tips">
+            <div class="tip-card" data-prompt="Write a Python function to parse a JWT token and validate its signature.">
+              <div class="tip-card-icon">🐍</div>
+              <div class="tip-card-title">Python snippet</div>
+              <div class="tip-card-desc">Write a JWT parser function</div>
+            </div>
+            <div class="tip-card" data-prompt="Review this code for bugs and security issues:\n\n```\n// paste your code here\n```">
+              <div class="tip-card-icon">🔍</div>
+              <div class="tip-card-title">Code Review</div>
+              <div class="tip-card-desc">Review code for bugs & issues</div>
+            </div>
+            <div class="tip-card" data-prompt="Explain how async/await works in JavaScript with a practical example.">
+              <div class="tip-card-icon">📖</div>
+              <div class="tip-card-title">Explain concept</div>
+              <div class="tip-card-desc">How does async/await work?</div>
+            </div>
+            <div class="tip-card" data-prompt="Design a REST API for a task management app. Include endpoints, request/response schemas, and auth strategy.">
+              <div class="tip-card-icon">🏗</div>
+              <div class="tip-card-title">API Design</div>
+              <div class="tip-card-desc">Design a task manager REST API</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input area -->
+      <div id="chat-input-area">
+        <div id="input-wrapper">
+          <textarea
+            id="chat-input"
+            placeholder="Ask anything... (Shift+Enter for new line)"
+            rows="1"
+          ></textarea>
+          <button id="send-btn">Send ↵</button>
+          <button id="stop-btn">■ Stop</button>
+        </div>
+        <div class="input-hint">Running locally · No data leaves your machine</div>
+      </div>
+    </div>
+
+    <!-- ── MODELS VIEW ───────────────────────────────────── -->
+    <div id="models-view" class="view">
+      <div class="view-header">
+        <div class="view-title">Model <span>Manager</span></div>
+      </div>
+
+      <!-- Pull form -->
+      <div id="pull-form">
+        <input
+          id="pull-input"
+          class="cyber-input"
+          placeholder="model name (e.g. llama3.2, codestral, deepseek-coder)"
+        />
+        <button id="pull-btn" class="btn-primary">⬇ Pull Model</button>
+      </div>
+
+      <!-- Pull progress -->
+      <div id="pull-progress-container">
+        <div class="pull-model-name" id="pull-model-name">—</div>
+        <div class="progress-bar-outer">
+          <div class="progress-bar-inner indeterminate" id="progress-bar-inner"></div>
+        </div>
+        <div class="pull-status">
+          <span id="pull-status-text">Connecting...</span>
+          <span id="pull-pct"></span>
+        </div>
+      </div>
+
+      <!-- Model cards -->
+      <div id="models-grid"></div>
+    </div>
+
+    <!-- ── SETTINGS VIEW ─────────────────────────────────── -->
+    <div id="settings-view" class="view">
+      <div class="view-header">
+        <div class="view-title">System <span>Settings</span></div>
+      </div>
+
+      <!-- Connection -->
+      <div class="settings-section">
+        <div class="settings-section-title">Connection</div>
+        <div class="setting-row">
+          <div class="setting-label">
+            Ollama Host
+            <small>Default: localhost:11434</small>
+          </div>
+          <div class="setting-control">
+            <input id="setting-ollama-host" class="cyber-input-full" placeholder="http://localhost:11434" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Generation params -->
+      <div class="settings-section">
+        <div class="settings-section-title">Generation Parameters</div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            Temperature
+            <small>Creativity (0 = precise, 2 = wild)</small>
+          </div>
+          <div class="setting-control">
+            <input type="range" id="setting-temperature" class="cyber-range" min="0" max="2" step="0.05" value="0.7" />
+          </div>
+          <div class="range-value" id="setting-temperature-val">0.7</div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            Top P
+            <small>Nucleus sampling (0–1)</small>
+          </div>
+          <div class="setting-control">
+            <input type="range" id="setting-top-p" class="cyber-range" min="0.05" max="1" step="0.05" value="0.9" />
+          </div>
+          <div class="range-value" id="setting-top-p-val">0.9</div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label">
+            Context Length
+            <small>Tokens to remember</small>
+          </div>
+          <div class="setting-control">
+            <input type="range" id="setting-num-ctx" class="cyber-range" min="512" max="32768" step="512" value="4096" />
+          </div>
+          <div class="range-value" id="setting-num-ctx-val">4096</div>
+        </div>
+      </div>
+
+      <!-- Behavior presets -->
+      <div class="settings-section">
+        <div class="settings-section-title">Behavior Presets</div>
+        <div id="presets-container"></div>
+        <button id="new-preset-btn" class="btn-primary" style="margin-top:8px">+ Custom Preset</button>
+      </div>
+
+      <button id="save-settings-btn" class="btn-save">Save Settings</button>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ── Toast container ──────────────────────────────────── -->
+<div id="toast-container"></div>
+
+<!-- ── Modal ────────────────────────────────────────────── -->
+<div id="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-title">Confirm</div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="modal-cancel">Cancel</button>
+      <button class="btn-primary" id="modal-confirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts (order matters) -->
+<script src="/js/ws.js"></script>
+<script src="/js/chat.js"></script>
+<script src="/js/models.js"></script>
+<script src="/js/settings.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
